@@ -16,47 +16,36 @@
 
 package xyz.opcal.cloud.commons.integration;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-import xyz.opcal.cloud.commons.integration.entity.User;
 import xyz.opcal.cloud.commons.web.WebConstants;
 
 @ActiveProfiles("requestId")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class LogRequestIdTests {
 
 	public static final String GET_USER_API = "/user/{id}";
-	private @Autowired TestRestTemplate testRestTemplate;
+	private @Autowired RestTestClient restTestClient;
 
 	@Test
 	void getUser() {
 		Map<String, Object> urlVariables = new HashMap<>();
 		urlVariables.put("id", 100);
-		ResponseEntity<User> result1 = testRestTemplate.getForEntity(GET_USER_API, User.class, urlVariables);
-		assertThat(result1.getStatusCode()).isEqualTo(HttpStatus.OK);
+		restTestClient.get().uri(GET_USER_API, urlVariables).exchange().expectStatus().isOk();
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-
-		ResponseEntity<User> result2 = testRestTemplate.exchange(GET_USER_API, HttpMethod.GET, new HttpEntity<>(headers), User.class, urlVariables);
-		assertThat(result2.getStatusCode()).isEqualTo(HttpStatus.OK);
+		restTestClient.get().uri(GET_USER_API, urlVariables).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+		}).exchange().expectStatus().isOk();
 	}
 
 }

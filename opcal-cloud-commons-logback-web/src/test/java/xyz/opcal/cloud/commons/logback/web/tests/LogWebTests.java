@@ -16,8 +16,6 @@
 
 package xyz.opcal.cloud.commons.logback.web.tests;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,21 +26,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import xyz.opcal.cloud.commons.logback.web.LogWebApplication;
 import xyz.opcal.cloud.commons.web.WebConstants;
 
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @SpringBootTest(classes = LogWebApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(OrderAnnotation.class)
 class LogWebTests {
@@ -51,61 +44,52 @@ class LogWebTests {
 	public static final String POST_API = "/post";
 	public static final String DELETE_API = "/delete?name={name}&id={id}";
 
-	private @Autowired TestRestTemplate testRestTemplate;
+	private @Autowired RestTestClient restTestClient;
 
 	@Test
 	@Order(0)
 	void testGet() {
-		ResponseEntity<String> result1 = testRestTemplate.getForEntity(GET_API, String.class);
-		assertEquals(HttpStatus.OK, result1.getStatusCode());
+		restTestClient.get().uri(GET_API).exchange().expectStatus().isOk();
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		ResponseEntity<String> result2 = testRestTemplate.exchange(GET_API, HttpMethod.GET, new HttpEntity<>(headers), String.class);
-		assertEquals(HttpStatus.OK, result2.getStatusCode());
+		restTestClient.get().uri(GET_API).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
-		headers.setContentType(MediaType.IMAGE_GIF);
-		ResponseEntity<String> result3 = testRestTemplate.exchange(GET_API, HttpMethod.GET, new HttpEntity<>(headers), String.class);
-		assertEquals(HttpStatus.OK, result3.getStatusCode());
+		restTestClient.get().uri(GET_API).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
+			headers.setContentType(MediaType.IMAGE_GIF);
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
-		ResponseEntity<String> result4 = testRestTemplate.exchange("/skip/get", HttpMethod.GET, new HttpEntity<>(headers), String.class);
-		assertEquals(HttpStatus.OK, result4.getStatusCode());
+		restTestClient.get().uri("/skip/get").headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
+		}).exchange().expectStatus().isOk();
 	}
 
 	@Test
 	@Order(1)
 	void testPost() {
 
-		ResponseEntity<String> result1 = testRestTemplate.postForEntity(POST_API, UUID.randomUUID(), String.class);
-		assertEquals(HttpStatus.OK, result1.getStatusCode());
+		restTestClient.post().uri(POST_API).body(UUID.randomUUID()).exchange().expectStatus().isOk();
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.1");
-		ResponseEntity<String> result2 = testRestTemplate.postForEntity(POST_API, new HttpEntity<>(UUID.randomUUID(), headers), String.class);
-		assertEquals(HttpStatus.OK, result2.getStatusCode());
+		restTestClient.post().uri(POST_API).body(UUID.randomUUID()).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.1");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
-		headers.set(WebConstants.HEADER_CF_CONNECTING_IP, "10.0.0.2");
-		ResponseEntity<String> result3 = testRestTemplate.postForEntity(POST_API, new HttpEntity<>(UUID.randomUUID(), headers), String.class);
-		assertEquals(HttpStatus.OK, result3.getStatusCode());
+		restTestClient.post().uri(POST_API).body(UUID.randomUUID()).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
+			headers.set(WebConstants.HEADER_CF_CONNECTING_IP, "10.0.0.2");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.3");
-		ResponseEntity<String> result4 = testRestTemplate.postForEntity(POST_API, new HttpEntity<>(UUID.randomUUID(), headers), String.class);
-		assertEquals(HttpStatus.OK, result4.getStatusCode());
+		restTestClient.post().uri(POST_API).body(UUID.randomUUID()).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.3");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
-		headers.set(WebConstants.HEADER_X_REAL_IP, WebConstants.LOCALHOST_IP);
-		ResponseEntity<String> result5 = testRestTemplate.postForEntity(POST_API, new HttpEntity<>(UUID.randomUUID(), headers), String.class);
-		assertEquals(HttpStatus.OK, result5.getStatusCode());
+		restTestClient.post().uri(POST_API).body(UUID.randomUUID()).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, UUID.randomUUID().toString());
+			headers.set(WebConstants.HEADER_X_REAL_IP, WebConstants.LOCALHOST_IP);
+		}).exchange().expectStatus().isOk();
 	}
 
 	@Test
@@ -116,11 +100,10 @@ class LogWebTests {
 		urlVariables.put("id", System.currentTimeMillis());
 		urlVariables.put("name", UUID.randomUUID());
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.4");
-		ResponseEntity<String> result = testRestTemplate.exchange(DELETE_API, HttpMethod.DELETE, new HttpEntity<>(headers), String.class, urlVariables);
-		assertEquals(HttpStatus.OK, result.getStatusCode());
+		restTestClient.delete().uri(DELETE_API, urlVariables).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.4");
+		}).exchange().expectStatus().isOk();
 
 	}
 

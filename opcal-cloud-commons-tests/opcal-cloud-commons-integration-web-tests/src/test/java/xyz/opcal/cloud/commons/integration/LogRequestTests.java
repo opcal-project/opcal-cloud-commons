@@ -16,8 +16,6 @@
 
 package xyz.opcal.cloud.commons.integration;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -27,29 +25,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import xyz.opcal.cloud.commons.integration.entity.User;
-import xyz.opcal.cloud.commons.integration.entity.UserResult;
 import xyz.opcal.cloud.commons.web.WebConstants;
 
 @ActiveProfiles("request")
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(OrderAnnotation.class)
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 class LogRequestTests {
 
 	public static final String ADD_USER_API = "/user/add";
 	public static final String UPDATE_USER_API = "/user/{id}?name={name}&age={age}";
-	private @Autowired TestRestTemplate testRestTemplate;
+
+	@Autowired
+	RestTestClient restTestClient;
 
 	@Test
 	@Order(0)
@@ -59,32 +54,28 @@ class LogRequestTests {
 		user.setName("Tom");
 		user.setAge(15);
 
-		ResponseEntity<UserResult> result1 = testRestTemplate.postForEntity(ADD_USER_API, user, UserResult.class);
-		assertEquals(HttpStatus.OK, result1.getStatusCode());
+		restTestClient.post().uri(ADD_USER_API).body(user).exchange().expectStatus().isOk();
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.1");
-		ResponseEntity<UserResult> result2 = testRestTemplate.postForEntity(ADD_USER_API, new HttpEntity<>(user, headers), UserResult.class);
-		assertEquals(HttpStatus.OK, result2.getStatusCode());
+		restTestClient.post().uri(ADD_USER_API).body(user).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.1");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_CF_CONNECTING_IP, "10.0.0.2");
-		ResponseEntity<UserResult> result3 = testRestTemplate.postForEntity(ADD_USER_API, new HttpEntity<>(user, headers), UserResult.class);
-		assertEquals(HttpStatus.OK, result3.getStatusCode());
+		restTestClient.post().uri(ADD_USER_API).body(user).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.2");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.3");
-		ResponseEntity<UserResult> result4 = testRestTemplate.postForEntity(ADD_USER_API, new HttpEntity<>(user, headers), UserResult.class);
-		assertEquals(HttpStatus.OK, result4.getStatusCode());
+		restTestClient.post().uri(ADD_USER_API).body(user).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.3");
+		}).exchange().expectStatus().isOk();
 
-		headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_X_REAL_IP, WebConstants.LOCALHOST_IP);
-		ResponseEntity<UserResult> result5 = testRestTemplate.postForEntity(ADD_USER_API, new HttpEntity<>(user, headers), UserResult.class);
-		assertEquals(HttpStatus.OK, result5.getStatusCode());
+		restTestClient.post().uri(ADD_USER_API).body(user).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, WebConstants.LOCALHOST_IP);
+		}).exchange().expectStatus().isOk();
+
 	}
 
 	@Test
@@ -96,11 +87,10 @@ class LogRequestTests {
 		urlVariables.put("name", "Marry");
 		urlVariables.put("age", 20);
 
-		HttpHeaders headers = new HttpHeaders();
-		headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
-		headers.set(WebConstants.HEADER_X_REAL_IP, "10.0.0.4");
-		ResponseEntity<UserResult> result = testRestTemplate.postForEntity(UPDATE_USER_API, new HttpEntity<>(headers), UserResult.class, urlVariables);
-		assertEquals(HttpStatus.OK, result.getStatusCode());
+		restTestClient.post().uri(UPDATE_USER_API, urlVariables).headers(headers -> {
+			headers.set(WebConstants.HEADER_X_REQUEST_ID, String.valueOf(System.currentTimeMillis()));
+			headers.set(WebConstants.HEADER_W_CONNECTING_IP, "10.0.0.4");
+		}).exchange().expectStatus().isOk();
 
 	}
 

@@ -26,6 +26,7 @@ import lombok.experimental.UtilityClass;
 
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.core.io.buffer.DefaultDataBuffer;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 
@@ -38,7 +39,7 @@ public class BufferUtils {
 		return DataBufferUtils.join(body).defaultIfEmpty(DefaultDataBufferFactory.sharedInstance.wrap(new byte[0])).map(dataBuffer -> {
 			byte[] bytes = new byte[dataBuffer.readableByteCount()];
 			dataBuffer.read(bytes);
-			DataBufferUtils.release(dataBuffer);
+			DataBuffers.release(dataBuffer);
 			DefaultDataBuffer wrappedDataBuffer = DefaultDataBufferFactory.sharedInstance.wrap(bytes);
 			consumer.accept(bytes);
 			return wrappedDataBuffer;
